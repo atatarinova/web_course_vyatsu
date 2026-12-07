@@ -37,7 +37,7 @@ jobs:
 
       - name: Create .env file for service
         run: |
-          cat > service_code/.env <<EOF
+          cat > .env <<EOF
           ANNOTATE_LLM_API_KEY=${{ secrets.ANNOTATE_LLM_API_KEY }}
           ANNOTATE_LLM_MODEL=${{ secrets.ANNOTATE_LLM_MODEL }}
           ANNOTATE_LLM_BASE_URL=${{ secrets.ANNOTATE_LLM_BASE_URL }}
