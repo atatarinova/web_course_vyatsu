@@ -1,0 +1,81 @@
+name: Auto-Annotate PDF Lectures
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**.pdf'
+
+jobs:
+  annotate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Lectures Repo
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          fetch-depth: 2
+
+      - name: Checkout Service Repo
+        uses: actions/checkout@v4
+        with:
+          repository: atatarinova/slides_annotator
+          path: service_code
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv && source .venv/bin/activate
+          pip install -e ".[dev]"
+
+      - name: Create .env file for service
+        run: |
+          cat > service_code/.env <<EOF
+          ANNOTATE_LLM_API_KEY=${{ secrets.ANNOTATE_LLM_API_KEY }}
+          ANNOTATE_LLM_MODEL=${{ secrets.ANNOTATE_LLM_MODEL }}
+          ANNOTATE_LLM_BASE_URL=${{ secrets.ANNOTATE_LLM_BASE_URL }}
+          ANNOTATE_LLM_TEMPERATURE=0.1
+          ANNOTATE_LLM_MAX_CONCURRENCY=4
+          ANNOTATE_LLM_MAX_RETRIES=3
+          ANNOTATE_LONG_PRESENTATION_SLIDES=50
+          ANNOTATE_LOG_LEVEL=INFO
+          EOF
+
+      - name: Find new PDF and Annotate
+        working-directory: service_code
+        run: |          
+          cd ..
+          PDF_FILE=$(git diff --name-only HEAD~1 HEAD | grep '\.pdf$' | head -n 1)
+          cd service_code
+          
+          if [ -z "$PDF_FILE" ]; then
+            echo "PDF not found in the latest commit."
+            exit 0
+          fi
+          
+          echo "Found PDF: $PDF_FILE"
+          BASENAME=$(basename "$PDF_FILE" .pdf)
+          OUTPUT_FILE="../${BASENAME}_annotation.md"
+          
+          # Запускаем CLI-скрипт сервиса
+          article-annotate annotate "../$PDF_FILE" -o "$OUTPUT_FILE"
+          
+          # Сохраняем для следующего шага
+          echo "OUTPUT_FILE=$OUTPUT_FILE" >> $GITHUB_ENV
+          echo "PDF_FILE=$PDF_FILE" >> $GITHUB_ENV
+
+      - name: Commit and Push Annotation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ${{ env.OUTPUT_FILE }}
+          git commit -m "Auto-annotation for $(basename ${{ env.PDF_FILE }}) [skip ci]" || echo "No changes to commit"
+          git push
