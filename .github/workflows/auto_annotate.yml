@@ -60,7 +60,7 @@ jobs:
           BASENAME=$(basename "$PDF_FILE" .pdf)
           OUTPUT_FILE="${BASENAME}_annotation.md"
           
-          article-annotate --input "$PDF_FILE" --output "$OUTPUT_FILE"
+          article-annotate annotate "$PDF_FILE" -o "$OUTPUT_FILE"
           
           echo "OUTPUT_FILE=$OUTPUT_FILE" >> $GITHUB_ENV
           echo "PDF_FILE=$PDF_FILE" >> $GITHUB_ENV
