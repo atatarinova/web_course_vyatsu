@@ -33,7 +33,6 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m venv .venv && source .venv/bin/activate
           pip install -e "./service_code[dev]"
 
       - name: Create .env file for service
