@@ -50,25 +50,19 @@ jobs:
           EOF
 
       - name: Find new PDF and Annotate
-        working-directory: service_code
-        run: |          
-          cd ..
+        run: |
           PDF_FILE=$(git diff --name-only HEAD~1 HEAD | grep '\.pdf$' | head -n 1)
-          cd service_code
           
           if [ -z "$PDF_FILE" ]; then
             echo "PDF not found in the latest commit."
             exit 0
           fi
           
-          echo "Found PDF: $PDF_FILE"
           BASENAME=$(basename "$PDF_FILE" .pdf)
-          OUTPUT_FILE="../${BASENAME}_annotation.md"
+          OUTPUT_FILE="${BASENAME}_annotation.md"
           
-          # Запускаем CLI-скрипт сервиса
-          article-annotate annotate "../$PDF_FILE" -o "$OUTPUT_FILE"
+          article-annotate --input "$PDF_FILE" --output "$OUTPUT_FILE"
           
-          # Сохраняем для следующего шага
           echo "OUTPUT_FILE=$OUTPUT_FILE" >> $GITHUB_ENV
           echo "PDF_FILE=$PDF_FILE" >> $GITHUB_ENV
 
